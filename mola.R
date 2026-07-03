@@ -776,13 +776,13 @@ visualize_loop <- function(df, weight_vector, testing = F){
   
 }
 
-# run a covariate shift analysis on mola results
+# run a epigenetic alteration analysis on mola results
 # "weights" is a matrix with one row per loop, columns being the genes and entries being the weights (from gene_weights.RData files output from run_mola)
-# "pheno" is a dataframe with one row per loop containing the sample-level statistics
+# "pheno" is a dataframe with one row per loop containing the sample-level characteristics
 # "genes" is the vector of shared genes, corresponding to the rows of weights
 # "results_dir" is the path of where to save the result file, tvals.RData
 # function has no output, saves results to file
-covariate_shift_analysis <- function(weights, pheno, genes, results_dir){
+epigenetic_alteration_analysis <- function(weights, pheno, genes, results_dir){
   
   # run modelling in a loop
   get_gene_t_for_term <- function(models, term, gene_ids = NULL) {
@@ -799,7 +799,7 @@ covariate_shift_analysis <- function(weights, pheno, genes, results_dir){
     sort(tvals, decreasing = TRUE)
   }
   
-  # fit models predicting the harmonic weights for all genes based on sample-level statistics
+  # fit models predicting the harmonic weights for all genes based on sample-level characteristics
   # MODIFY MODELLING FOR YOUR OWN APPLICATION
   dat <- pheno
   models <- lapply(X = 1:length(genes), FUN = function(X){
@@ -863,7 +863,7 @@ covariate_shift_analysis <- function(weights, pheno, genes, results_dir){
 }
 
 # run a survival analysis on mola results
-# "surv_data" is a dataframe with one row per loop containing the sample-level statistics and survival data
+# "surv_data" is a dataframe with one row per loop containing the sample-level characteristics and survival data
 # "weights" is a matrix with one row per loop, columns being the genes and entries being the weights (from gene_weights.RData files output from run_mola)
 # "genes" is the vector of shared genes, corresponding to the rows of weights
 # function output is a named list, one element for each significant gene, with its Cox regression results
