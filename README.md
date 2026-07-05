@@ -46,9 +46,9 @@ In datasets where samples are dominated by a single loop (as was the case in our
 
 ![](figures/fourier.png)
 
-- **Left:** A breast cancer dataset loop in a two-dimensional embedding, where each point represents a gene assigned an angular coordinate ($\theta_g$). Genes in the endometrial cancer pathway (highlighted in red) cluster near $\theta_g = 180^\circ$. 
+- **Left:** A breast cancer dataset loop in a two-dimensional embedding, where each point represents a gene assigned an angular coordinate ($\theta_{g_i}$). Genes in the endometrial cancer pathway (highlighted in red) cluster near $\theta_{g_i} = 180^\circ$. 
 
-- **Center-left and center-right:** Pathway membership and $\theta_g$ values are used to fit a Fourier model (intercept, $\cos\theta_g$, and $\sin\theta_g$ terms) and a baseline intercept-only model. A likelihood ratio test (LRT) compares the models, and resulting pathway p-values. 
+- **Center-left and center-right:** Pathway membership and $\theta_{g_i}$ values are used to fit a Fourier model (intercept, $\cos\theta_{g_i}$, and $\sin\theta_{g_i}$ terms) and a baseline intercept-only model. A likelihood ratio test (LRT) compares the models, and resulting pathway p-values. 
 
 - **Right:** Pathway p-values are corrected for multiple testing to identify Fourier-enriched pathways. For this loop, the endometrial cancer pathway is significantly enriched.
 
