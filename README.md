@@ -19,10 +19,10 @@ To address this gap, we developed **MOLA** (**M**ulti**O**mic **L**oop **A**naly
 
 * **Loop visualization** for exploratory analysis and interpretation
 * **Loop filtering** to prioritize well-sampled structures
-* **Epigenetic alterations analysis** to quantify associations between loops and sample-level variables
+* **Epigenetic alterations analysis** to quantify associations between loops and sample-level characteristics
 * **Loop Fourier enrichment analysis** to identify pathways that cluster around loops
 
-MOLA is designed for the analysis of richly-annotated multiomic datasets that include sample-level characteristic, clinical, or experimental metadata. By linking topological structure to biological and clinical variables, MOLA enables the discovery of complex signals that may be overlooked by conventional linear approaches, with anticipated applications in precision medicine, biomarker discovery, and risk modeling.
+MOLA is designed for the analysis of multi-sample multiomic datasets that include sample-level characteristics. By linking topological structure to biological and clinical variables, MOLA enables the discovery of complex signals that may be overlooked by conventional linear approaches, with anticipated applications in precision medicine, biomarker discovery, and risk modeling.
 
 ---
 
@@ -32,7 +32,7 @@ MOLA is designed for the analysis of richly-annotated multiomic datasets that in
 
 The initial steps of all MOLA analyses are:
 
-(A) **Identification and visualization of loop structures.** *Left:* a single multiomic sample, projected onto three (RNA-seq, promoter methylation, and enhancer methylation) of the total 13 omic dimensions in the dataset, with each point representing a gene. Using the full 13-dimensional dataset, a gene–gene correlation distance matrix is computed (*center-left*) and provided as input to the Gurnari framework, which generates persistence diagrams and associated (harmonic) loop weight vectors. In the persistence diagram (*center*), each point represents a loop: the x-axis denotes the birth radius, the correlation distance at which genes connect around the loop circumference, while the y-axis denotes the death radius, the distance at which genes connect across the loop and fill it in. For a highlighted loop, the multiomic sample can be coloured by the Gurnari loop gene vector (*center-right*), and genes can be projected onto a 2D embedding of the loop (*right*). 
+(A) **Identification and visualization of loop structures.** *Left:* a single multiomic sample, projected onto three (RNA-seq, promoter methylation, and enhancer methylation) of the total 13 omic dimensions in the dataset, with each point representing a gene. Using the full 13-dimensional dataset, a gene–gene correlation distance matrix is computed (*center-left*) and provided as input to the (Gurnari, 2025) framework, which generates persistence diagrams and associated (harmonic) loop weight vectors. In the persistence diagram (*center*), each point represents a loop: the x-axis denotes the birth radius, the correlation distance at which genes connect around the loop circumference, while the y-axis denotes the death radius, the distance at which genes connect across the loop and fill it in. For a highlighted loop, the multiomic sample can be coloured by the (Gurnari, 2025) loop gene vector (*center-right*), and genes can be projected onto a 2D embedding of the loop (*right*). 
 
 (B) **Loop filtering procedure and downstream analysis approaches.** A transformed loop statistic based on the death-to-birth ratio is computed for all loops across all samples (*left*), the distribution of which follows a standard Gumbel distribution (*left-center*, see Bobrowski, 2023). Only loops with unusually large death/birth ratios, including the highlighted example, are retained for downstream modeling analysis across samples (*right*). We provide two options for such analyses, indicated by the double arrow: evaluating the association between loop gene weights and sample-level characteristics, either by predicting the loop weight of gene $i$ according to sample-level characteristics (such as infection status or age), or vice versa.
 
@@ -48,7 +48,7 @@ In datasets where samples are dominated by a single loop (as was the case in our
 
 - **Left:** A breast cancer dataset loop in a two-dimensional embedding, where each point represents a gene assigned an angular coordinate ($\theta_{g_i}$). Genes in the endometrial cancer pathway (highlighted in red) cluster near $\theta_{g_i} = 180^\circ$. 
 
-- **Center-left and center-right:** Pathway membership and $\theta_{g_i}$ values are used to fit a Fourier model (intercept, $\cos\theta_{g_i}$, and $\sin\theta_{g_i}$ terms) and a baseline intercept-only model. A likelihood ratio test (LRT) compares the models, and resulting pathway p-values. 
+- **Center-left and center-right:** Pathway membership and $\theta_{g_i}$ values are used to fit a Fourier model (intercept, $\cos\theta_{g_i}$, and $\sin\theta_{g_i}$ terms) and a baseline intercept-only model. A likelihood ratio test (LRT) compares the models, testing the hypothesis that the sin and cos coefficients are both 0, and resulting pathway p-values are the outcomes of interest. 
 
 - **Right:** Pathway p-values are corrected for multiple testing to identify Fourier-enriched pathways. For this loop, the endometrial cancer pathway is significantly enriched.
 
@@ -172,7 +172,7 @@ visualize_loop(df = df, weight_vector = loop_weight_vec)
 
 ![](figures/loop.png)
 
-For epigenetic alteration analysis you will need to modify the `epigenetic_alteration_analysis` function to adjust for your own sample-level characteristics and modelling procedures - outputs will be a file `tvals.RData` stored in a user-supplied results directory:
+To carry out an epigenetic alteration analysis you will need to modify the `epigenetic_alteration_analysis` function to adjust for your own sample-level characteristics and modelling procedures - outputs will be a file `tvals.RData` stored in a user-supplied results directory:
 
 ```r
 # read in sample-level characteristics file
@@ -211,7 +211,7 @@ age_tvals[1:5] # these variables depend on your modifications
 
 ```
 
-For a survival analysis, you will need to modify the `survival_analysis` function to adjust for your own variables and modelling procedures - outputs will be a list, either empty if no genes are significant after FDR correction (at the $\alpha = 0.05$ level) or named for significant genes as the Cox model results for those genes.
+For a survival analysis you will need to modify the `survival_analysis` function to adjust for your own variables and modelling procedures - outputs will be a list, either empty if no genes are significant after FDR correction (at the $\alpha = 0.05$ level) or named for significant genes, containing the Cox model results for those genes.
 
 ```r
 # assuming pheno contains survival data columns PFI and PFI.time:
@@ -279,7 +279,7 @@ Runs the MOLA pipeline on a gene-level multiomic dataset.
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `df`          | Multiomic data frame with one row per gene.                                                                                             |
 | `results_dir` | Directory where all output files will be written. Defaults to the parent directory, `/..`.                                                                                       |
-| `alpha`       | P-value threshold for loop filtering. Defaults to `1`, retaining all loops so filtering can be performed after joint-sample processing. |
+| `alpha`       | p-value threshold for loop filtering. Defaults to `1`, retaining all loops so filtering can be performed after joint-sample processing. |
 
 **Returns**
 
@@ -289,14 +289,14 @@ No object is returned. Results are written to files in `results_dir`.
 
 ### `filter_loops(diagram, alpha = 0.05)`
 
-Filters a joint-sample persistence diagram to retain statistically significant loops using the universal null procedure.
+Filters a joint-sample persistence diagram to retain statistically significant loops using the universal null procedure (Bobrowski, 2023).
 
 **Arguments**
 
 | Parameter | Description                                                              |
 | --------- | ------------------------------------------------------------------------ |
 | `diagram` | Persistence diagram containing at least the `birth` and `death` columns. |
-| `alpha`   | P-value threshold for significance. Default value is 0.05.                                     |
+| `alpha`   | p-value threshold for significance. Default value is 0.05.                                     |
 
 **Returns**
 
@@ -317,7 +317,7 @@ Visualizes a single loop.
 
 **Returns**
 
-No object is returned. A plot is generated.
+No object is returned; a plot is generated.
 
 ---
 
@@ -336,7 +336,7 @@ Performs an epigenetic alteration analysis on MOLA results.
 
 **Returns**
 
-No object is returned. Results are saved as `tvals.RData`.
+No object is returned; results are saved as `tvals.RData`.
 
 ---
 
@@ -382,7 +382,7 @@ Performs Fourier-based pathway enrichment analysis for a single loop.
 
 | Parameter       | Description                                                                                                  |
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
-| `df`            | Multiomic data frame used to compute the loop. Row names must correspond to genes in `genes`.                |
+| `df`            | Multiomic data frame used to compute the loop. Row names must correspond to `genes`.                |
 | `genes`         | Vector of gene names.                                                                                        |
 | `weight_vector` | Weight vector for the loop of interest.                                                                      |
 | `term_map`      | Binary pathway membership matrix with pathways as rows and genes as columns.                                 |
@@ -401,7 +401,7 @@ A named list containing:
 
 The MOLA manuscript provided two case study analyses of an Influenza A virus (IAV) dataset and a TCGA breast cancer dataset.
 
-The raw data from the IAV dataset are available from the European Genome-phenome Archive (EGA), under accession numbers EGAD00001008422 and EGAD00001008359.
+The raw data from the IAV dataset are available from the European Genome-phenome Archive (EGA), under accession numbers EGAD00001008422 and EGAD00001008359. The dataset was introduced in (Aracena et al, 2023).
 
 The TCGA breast cancer dataset analyzed during the current study were accessed via the R package UCSCXenaTools version 1.7.0 (Wang, 2019) on March 12, 2026.
 
@@ -458,5 +458,7 @@ The authors acknowledge funding from the DNA-to-RNA (D2R) Foundational Projects 
 Gurnari, D., Guzmán-Sáenz, A., Utro, F. et al. Probing omics data via harmonic persistent homology. Sci Rep 15, 38836 (2025).
 
 Bobrowski, O., Skraba, P. A universal null-distribution for topological data analysis. Sci Rep 13, 12274 (2023).
+
+Aracena KA, Lin YL, Luo K, Pacis A, Gona S, Mu Z, Yotova V, Sindeaux R, Pramatarova A, Simon MM, Chen X, Groza C, Lougheed D, Gregoire R, Brownlee D, Boye C, Pique-Regi R, Li Y, He X, Bujold D, Pastinen T, Bourque G, Barreiro LB. Epigenetic variation impacts individual differences in the transcriptional response to influenza infection. Nat Genet. 2024 Mar;56(3):408-419. doi: 10.1038/s41588-024-01668-z. Epub 2024 Feb 29. PMID: 38424460.
 
 Wang et al., (2019). The UCSCXenaTools R package: a toolkit for accessing genomics data from UCSC Xena platform, from cancer multi-omics to single-cell RNA-seq. Journal of Open Source Software, 4(40), 1627, https://doi.org/10.21105/joss.01627
