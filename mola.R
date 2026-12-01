@@ -1176,171 +1176,68 @@ generate_term_map <- function(genes){
 # "term_map" is a binary membership matrix with rows being GSEA pathways/terms and
 #            columns being genes (entries are 0/1). Rownames should be the terms and
 #            column names should be the genes
+#."use_gene_weights" is a boolean indicating whether weighted regression models should be fit
 # "id2entrez_vec" are the entrez IDs of the genes - can supply if precomputed by this function -
 #                 it is one of the returned list elements
 # function output is a named list of the FDR adjusted term p-values and the id2entrez_vec
-fourier_enrichment <- function(df, genes, weight_vector, term_map, id2entrez_vec = NULL){
-  
+fourier_enrichment <- function(df, genes, weight_vector, term_map, use_gene_weights = False, id2entrez_vec = NULL){
+ 
   # map all genes to entrez IDs if vector not supplied
   if(is.null(id2entrez_vec))
   {
     map_genes_to_entrez <- function(genes,
-                                    orgdb = org.Hs.eg.db,
-                                    verbose = TRUE) {
-      genes <- unique(as.character(genes))
-      genes <- genes[!is.na(genes)]
-      genes <- trimws(genes)
-      genes <- genes[genes != ""]
-      
-      # Split Ensembl-like IDs (strip ENSG... .12)
-      ensembl <- genes[stringr::str_detect(genes, "^ENSG")]
-      ensembl <- sub("\\..*$", "", ensembl)
-      
-      sym_like <- genes[!stringr::str_detect(genes, "^ENSG")]
-      
-      # ---- SYMBOL mapping (this is safe; select returns NA rows but doesn’t error) ----
-      m_sym <- AnnotationDbi::select(
-        orgdb,
-        keys    = sym_like,
-        keytype = "SYMBOL",
-        columns = c("ENTREZID", "SYMBOL")
-      )
-      
-      sym_mapped   <- unique(m_sym$SYMBOL[!is.na(m_sym$ENTREZID)])
-      sym_unmapped <- setdiff(sym_like, sym_mapped)
-      
-      # ---- ALIAS mapping (can ERROR if none of the keys are valid ALIAS keys) ----
-      m_alias <- data.frame(ENTREZID=character(), SYMBOL=character(), ALIAS=character())
-      
-      if (length(sym_unmapped) > 0) {
-        m_alias_try <- tryCatch(
-          AnnotationDbi::select(
-            orgdb,
-            keys    = sym_unmapped,
-            keytype = "ALIAS",
-            columns = c("ENTREZID", "SYMBOL", "ALIAS")
-          ),
-          error = function(e) e
-        )
-        
-        if (!inherits(m_alias_try, "error")) {
-          m_alias <- m_alias_try
-        } else if (verbose) {
-          message("ALIAS mapping skipped: ", m_alias_try$message)
-        }
-      }
-      
-      # ---- ENSEMBL mapping (also can ERROR if none keys are valid ENSEMBL keys) ----
-      m_ens <- data.frame(ENTREZID=character(), SYMBOL=character(), ENSEMBL=character())
-      
-      if (length(ensembl) > 0) {
-        m_ens_try <- tryCatch(
-          AnnotationDbi::select(
-            orgdb,
-            keys    = unique(ensembl),
-            keytype = "ENSEMBL",
-            columns = c("ENTREZID", "SYMBOL", "ENSEMBL")
-          ),
-          error = function(e) e
-        )
-        
-        if (!inherits(m_ens_try, "error")) {
-          m_ens <- m_ens_try
-        } else if (verbose) {
-          message("ENSEMBL mapping skipped: ", m_ens_try$message)
-        }
-      }
-      
-      # ---- Combine into one mapping table ----
-      m_sym2 <- dplyr::as_tibble(m_sym) %>%
-        dplyr::filter(!is.na(ENTREZID)) %>%
-        dplyr::mutate(map_source = "SYMBOL", input_id = SYMBOL) %>%
-        dplyr::select(input_id, SYMBOL, ENTREZID, map_source)
-      
-      m_alias2 <- dplyr::as_tibble(m_alias) %>%
-        dplyr::filter(!is.na(ENTREZID)) %>%
-        dplyr::mutate(map_source = "ALIAS", input_id = ALIAS) %>%
-        dplyr::select(input_id, SYMBOL, ENTREZID, map_source)
-      
-      m_ens2 <- dplyr::as_tibble(m_ens) %>%
-        dplyr::filter(!is.na(ENTREZID)) %>%
-        dplyr::mutate(map_source = "ENSEMBL", input_id = ENSEMBL) %>%
-        dplyr::select(input_id, SYMBOL, ENTREZID, map_source)
-      
-      map_tbl <- dplyr::bind_rows(m_sym2, m_alias2, m_ens2) %>%
-        dplyr::distinct(ENTREZID, .keep_all = TRUE)
-      
-      entrez <- unique(map_tbl$ENTREZID)
-      
-      if (verbose) {
-        n_in <- length(genes)
-        n_entrez <- length(entrez)
-        pct <- if (n_in == 0) 0 else round(100 * n_entrez / n_in, 2)
-        
-        message("---- Mapping summary ----")
-        message("Input IDs:     ", n_in)
-        message("Mapped Entrez: ", n_entrez, " (", pct, "% of input IDs)")
-        if (nrow(map_tbl) > 0) {
-          message("Sources:       ",
-                  paste(names(table(map_tbl$map_source)), table(map_tbl$map_source),
-                        sep="=", collapse=", "))
-        } else {
-          message("Sources:       none (no mappings)")
-        }
-        
-        mapped_inputs <- unique(map_tbl$input_id)
-        unmapped_inputs <- setdiff(genes, mapped_inputs)
-        if (length(unmapped_inputs) > 0) {
-          message("Example unmapped (first 20): ", paste(head(unmapped_inputs, 20), collapse = ", "))
-        }
-      }
-      
-      list(entrez = entrez, map_tbl = map_tbl)
     }
-    
+   
     map_all <- map_genes_to_entrez(genes, verbose = TRUE)$map_tbl
-    
+   
     # keep one Entrez per input_id (AnnotationDbi can return 1:many; choose a rule)
     id2entrez <- map_all |>
       dplyr::filter(!is.na(ENTREZID)) |>
       dplyr::group_by(input_id) |>
       dplyr::summarise(ENTREZID = dplyr::first(ENTREZID), .groups = "drop")
-    
+   
     id2entrez_vec <- id2entrez$ENTREZID
     names(id2entrez_vec) <- id2entrez$input_id
-    
+   
     # reorder
     id2entrez_vec <- id2entrez_vec[genes]
   }
-  
+ 
   # actual enrichment framework
   weight_vector <- weight_vector/max(weight_vector)
   emb <- vegan::wcmdscale(d = 1-cor(t(df)), k = 2, w = weight_vector)
   theta <- unname(atan2(y = emb[,2], x = emb[,1]))
-  
+ 
   num_bases <- 1
   fourier_mat <- do.call(cbind,lapply(1:num_bases, FUN = function(X){
-    
+   
     v1 <- cos(X*theta/(2*pi))
     v2 <- sin(X*theta/(2*pi))
     df_fourier <- data.frame(x = v1, y = v2)
     colnames(df_fourier) <- c(paste0("cos_", X), paste0("sin_", X))
     return(df_fourier)
-    
+   
   }))
   pvals <- apply(term_map, 1L, FUN = function(X){
     
-    fourier_mod <- lm(data = fourier_mat, formula = X ~ .)
-    base_mod <- lm(data = fourier_mat, formula = X ~ 1)
+    if(use_gene_weights)
+    {
+      w <- weight_vector
+    }else
+    {
+      w <- rep(1, length(X))
+    }
+    fourier_mod <- lm(data = fourier_mat, formula = X ~ ., weights = w)
+    base_mod <- lm(data = fourier_mat, formula = X ~ 1, weights = w)
     lrt <- lmtest::lrtest(base_mod, fourier_mod)
     pval <- lrt$`Pr(>Chisq)`[2]
     return(pval)
-    
+   
   })
   pvals_adjusted <- p.adjust(pvals, "BH")
   names(pvals_adjusted) <- rownames(term_map)
-  
+ 
   return(list(pvals_adjusted = pvals_adjusted, id2entrez_vec = id2entrez_vec))
-  
+ 
 }
 
