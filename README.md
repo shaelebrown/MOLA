@@ -246,6 +246,8 @@ df$X <- NULL
 load(paste0('../mola_results/sample', samp, '/gene_weights.RData'))
 w <- point_weights_mat[, as.character(key)]
 w <- w/max(w)
+# if data is high-dimensional (>3d) we suggest setting use_gene_weights = T for
+# weighted models, otherwise leave as the default (F)
 loop1_fourier <- fourier_enrichment(df = df, genes = genes, weight_vector = w, term_map = term_map)
 
 # inspect the results
